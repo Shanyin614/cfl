@@ -1,0 +1,11 @@
+﻿data/
+*.csv
+*.pcap
+__pycache__/
+*.pyc
+.idea/
+*.zip
+*.png
+pfllib2/
+venv/
+*.log
