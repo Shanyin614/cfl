@@ -66,56 +66,105 @@ def fedavg_aggregate(client_models, client_weights=None):
     return global_state_dict
 
 
+# def evaluate_model(model, data_loader, criterion, device='cpu'):
+#     """
+#     评估模型性能，返回一个包含所有关键指标的字典。
+#     """
+#     model.eval()
+#     total_loss = 0.0
+#
+#     # 初始化 TP, FP, TN, FN 计数器
+#     tp, fp, tn, fn = 0, 0, 0, 0
+#     total_samples = 0
+#
+#     with torch.no_grad():
+#         for X_batch, y_batch in data_loader:
+#             X_batch, y_batch = X_batch.to(device), y_batch.to(device)
+#
+#             # 确保 y_batch 是正确的形状 [batch_size, 1]
+#             y_batch = y_batch.view(-1, 1).float()
+#
+#             outputs = model(X_batch)
+#             loss = criterion(outputs, y_batch)
+#             total_loss += loss.item() * len(y_batch)
+#
+#             # 获取预测结果 (0 或 1)
+#             predictions = (torch.sigmoid(outputs) > 0.5).float()
+#
+#             # 累积 TP, FP, TN, FN
+#             # (pred == 1) & (true == 1) -> TP
+#             tp += ((predictions == 1) & (y_batch == 1)).sum().item()
+#             # (pred == 1) & (true == 0) -> FP
+#             fp += ((predictions == 1) & (y_batch == 0)).sum().item()
+#             # (pred == 0) & (true == 0) -> TN
+#             tn += ((predictions == 0) & (y_batch == 0)).sum().item()
+#             # (pred == 0) & (true == 1) -> FN
+#             fn += ((predictions == 0) & (y_batch == 1)).sum().item()
+#
+#             total_samples += len(y_batch)
+#
+#     # 为避免除以零，加上一个极小值 epsilon
+#     epsilon = 1e-12
+#
+#     # 计算各项指标
+#     accuracy = (tp + tn) / (total_samples + epsilon)
+#     precision = tp / (tp + fp + epsilon)
+#     recall = tp / (tp + fn + epsilon)  # Recall is also True Positive Rate (TPR)
+#     f1_score = 2 * (precision * recall) / (precision + recall + epsilon)
+#     fpr = fp / (fp + tn + epsilon)  # False Positive Rate
+#     avg_loss = total_loss / (total_samples + epsilon)
+#
+#     # 将所有结果打包成字典返回
+#     metrics = {
+#         'loss': avg_loss,
+#         'accuracy': accuracy,
+#         'precision': precision,
+#         'recall': recall,
+#         'f1_score': f1_score,
+#         'fpr': fpr
+#     }
+#
+#     return metrics
 def evaluate_model(model, data_loader, criterion, device='cpu'):
     """
-    评估模型性能，返回一个包含所有关键指标的字典。
+    评估模型性能
+
+    改动:
+    - y_batch 不再 view(-1, 1)，改为 .float() 保持 [batch_size]
+    - outputs 统一 squeeze(-1) 为 [batch_size]
+    - 与训练时的 shape 处理保持一致
     """
     model.eval()
     total_loss = 0.0
-
-    # 初始化 TP, FP, TN, FN 计数器
     tp, fp, tn, fn = 0, 0, 0, 0
     total_samples = 0
 
     with torch.no_grad():
         for X_batch, y_batch in data_loader:
-            X_batch, y_batch = X_batch.to(device), y_batch.to(device)
+            X_batch = X_batch.to(device)
+            y_batch = y_batch.to(device).float()          # ← 原: y_batch.view(-1, 1).float()
 
-            # 确保 y_batch 是正确的形状 [batch_size, 1]
-            y_batch = y_batch.view(-1, 1).float()
-
-            outputs = model(X_batch)
+            outputs = model(X_batch).squeeze(-1)           # ← 原: model(X_batch)，无 squeeze
             loss = criterion(outputs, y_batch)
             total_loss += loss.item() * len(y_batch)
 
-            # 获取预测结果 (0 或 1)
             predictions = (torch.sigmoid(outputs) > 0.5).float()
 
-            # 累积 TP, FP, TN, FN
-            # (pred == 1) & (true == 1) -> TP
             tp += ((predictions == 1) & (y_batch == 1)).sum().item()
-            # (pred == 1) & (true == 0) -> FP
             fp += ((predictions == 1) & (y_batch == 0)).sum().item()
-            # (pred == 0) & (true == 0) -> TN
             tn += ((predictions == 0) & (y_batch == 0)).sum().item()
-            # (pred == 0) & (true == 1) -> FN
             fn += ((predictions == 0) & (y_batch == 1)).sum().item()
-
             total_samples += len(y_batch)
 
-    # 为避免除以零，加上一个极小值 epsilon
     epsilon = 1e-12
-
-    # 计算各项指标
     accuracy = (tp + tn) / (total_samples + epsilon)
     precision = tp / (tp + fp + epsilon)
-    recall = tp / (tp + fn + epsilon)  # Recall is also True Positive Rate (TPR)
+    recall = tp / (tp + fn + epsilon)
     f1_score = 2 * (precision * recall) / (precision + recall + epsilon)
-    fpr = fp / (fp + tn + epsilon)  # False Positive Rate
+    fpr = fp / (fp + tn + epsilon)
     avg_loss = total_loss / (total_samples + epsilon)
 
-    # 将所有结果打包成字典返回
-    metrics = {
+    return {
         'loss': avg_loss,
         'accuracy': accuracy,
         'precision': precision,
@@ -123,8 +172,6 @@ def evaluate_model(model, data_loader, criterion, device='cpu'):
         'f1_score': f1_score,
         'fpr': fpr
     }
-
-    return metrics
 
 def print_cluster_distribution(client_labels, clients_data):
     """

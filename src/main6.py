@@ -8,7 +8,7 @@ import os
 import matplotlib.pyplot as plt
 from data_loader import load_unsw_nb15, split_data_for_clients
 from models import create_model
-from spectral_clustering import spectral_cluster_with_S
+from spectral_clustering2 import spectral_cluster_with_S
 from cka_similarity import compute_cka_matrix
 from utils import evaluate_model, print_cluster_distribution, fedavg_aggregate
 

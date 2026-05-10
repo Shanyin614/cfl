@@ -10,7 +10,7 @@ import time
 from cka_similarity import compute_cka_matrix
 from data_loader import split_data_for_clients, load_unsw_nb15
 from models import create_model
-from spectral_clustering import spectral_cluster_with_S
+from spectral_clustering2 import spectral_cluster_with_S
 from utils import evaluate_model, fedavg_aggregate, print_cluster_distribution, calculate_overall_metrics
 
 
